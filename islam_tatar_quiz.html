@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="tt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ислам белеме — викторина</title>
+<style>
+:root{--green:#075b45;--gold:#d4ad55;--cream:#fbf8ef;--ink:#20332d}
+*{box-sizing:border-box}
+body{margin:0;background:linear-gradient(145deg,#e8f0e9,#f8f2df);font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:var(--ink);padding:18px}
+.app{max-width:720px;margin:20px auto;background:#fffdf7;border:1px solid #e8dfc7;border-radius:22px;overflow:hidden;box-shadow:0 12px 35px #173e2b18}
+header{background:var(--green);color:white;padding:28px 24px;text-align:center;border-bottom:5px solid var(--gold)}
+h1{font-size:clamp(24px,5vw,34px);margin:0 0 8px}
+header p{margin:0;color:#e5eee8}
+main{padding:24px}
+.top{display:flex;justify-content:space-between;gap:12px;align-items:center;color:#557066;font-size:14px;margin-bottom:12px}
+.track{height:8px;background:#e8eee8;border-radius:99px;overflow:hidden;margin-bottom:24px}
+.fill{height:100%;width:0;background:var(--gold);transition:width .25s}
+.question{font-size:21px;font-weight:700;line-height:1.4;margin:0 0 18px}
+.answers{display:grid;gap:10px}
+.answer{border:1.5px solid #d9e3da;background:white;border-radius:13px;padding:14px 16px;text-align:left;font-size:16px;color:var(--ink);cursor:pointer;transition:.15s}
+.answer:hover{border-color:var(--green);background:#f2f7f2}
+.answer:disabled{cursor:default;opacity:1}
+.answer.correct{border-color:#21835e;background:#e8f5ed}
+.answer.wrong{border-color:#bd6a50;background:#fff0e9}
+.feedback{margin-top:16px;padding:14px;border-radius:12px;background:#f1f5ef;line-height:1.5;display:none}
+.feedback.show{display:block}
+.actions{display:flex;justify-content:flex-end;margin-top:20px}
+button.primary{border:0;border-radius:12px;background:var(--green);color:white;padding:13px 22px;font-size:16px;font-weight:700;cursor:pointer}
+button.primary:disabled{opacity:.45;cursor:default}
+.result{text-align:center;padding:12px 0}
+.score{font-size:46px;color:var(--green);font-weight:800;margin:8px}
+.result p{line-height:1.6}
+.small{font-size:13px;color:#718078;margin-top:22px;text-align:center}
+@media(max-width:480px){body{padding:8px}.app{margin:8px auto;border-radius:16px}main{padding:18px}header{padding:23px 16px}}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+<h1>Ислам белеме</h1>
+<p>Белемеңне сынап кара!</p>
+</header>
+<main>
+<div id="quiz">
+<div class="top"><span id="counter">1 / 10 сорау</span><span id="points">Баллар: 0</span></div>
+<div class="track"><div class="fill" id="fill"></div></div>
+<h2 class="question" id="question"></h2>
+<div class="answers" id="answers"></div>
+<div class="feedback" id="feedback" aria-live="polite"></div>
+<div class="actions"><button class="primary" id="next" disabled>Киләсе сорау</button></div>
+</div>
+<div class="result" id="result" hidden>
+<h2>Тест тәмам!</h2>
+<div class="score" id="finalScore"></div>
+<p id="message"></p>
+<button class="primary" id="restart">Кабат узарга</button>
+</div>
+<p class="small">Алган белемнәребез файдалы булсын! Аллаһ белүче.</p>
+</main>
+</div>
+<script>
+const questions = [
+ {q:"Коръәни Кәримдә ничә сүрә бар?",a:["110","112","114","116"],c:2,e:"Коръәни Кәрим 114 сүрәдән тора."},
+ {q:"Беренче вәхи кайсы мәгарәдә иңгән?",a:["Сәүр мәгарәсендә","Хира мәгарәсендә","Бәдр мәгарәсендә","Ухуд тавында"],c:1,e:"Беренче вәхи Мәккә янындагы Хира мәгарәсендә иңгән."},
+ {q:"Исламның биш баганасының берсе кайсы?",a:["Көн саен сәяхәт итү","Зәкят бирү","Ел саен хаҗга бару","Күп китап уку"],c:1,e:"Зәкят — Исламның биш баганасының берсе."},
+ {q:"Мөселманнар көненә ничә вакыт фарыз намаз укый?",a:["Өч","Дүрт","Биш","Алты"],c:2,e:"Көндәлек фарыз намазлар биш вакыт: иртәнге, өйлә, икенде, ахшам һәм ястү."},
+ {q:"Рамазан аенда мөселманнар нинди гыйбадәтне үтиләр?",a:["Ураза тоталар","Гает намазын көн саен укыйлар","Хаҗ кылалар","Зәкятне генә бирәләр"],c:0,e:"Рамазан аенда мөселманнар таң атудан кояш баеганчыга кадәр ураза тоталар."},
+ {q:"Коръәни Кәрим кайсы пәйгамбәргә иңдерелгән?",a:["Муса галәйһиссәламгә","Ибраһим галәйһиссәламгә","Мөхәммәд ﷺ гә","Гайсә галәйһиссәламгә"],c:2,e:"Коръәни Кәрим Аллаһның соңгы пәйгамбәре Мөхәммәд ﷺ гә иңдерелгән."},
+ {q:"Мөселманнарның кыйбласы кайсы шәһәрдә урнашкан?",a:["Мәдинәдә","Мәккәдә","Иерусалимда","Каһирәдә"],c:1,e:"Кыйбла — Мәккә шәһәрендәге Әл-Харам мәчете эчендәге Кәгъбә."},
+ {q:"Һиҗри календарь нинди вакыйгадан башлана?",a:["Бәдр сугышыннан","Беренче вәхидән","Пәйгамбәребезнең ﷺ Һиҗрәтеннән","Мәккәнең азат ителүеннән"],c:2,e:"Һиҗри ел исәбе Пәйгамбәребезнең ﷺ Мәккәдән Мәдинәгә Һиҗрәт кылуыннан башлана."},
+ {q:"Азан нәрсәгә чакыра?",a:["Ифтарга","Намазга","Хаҗга","Коръән ятларга"],c:1,e:"Азан — мөселманнарны фарыз намазга чакыру."},
+ {q:"«Әлхәмдүлилләһ» сүзенең мәгънәсе нинди?",a:["Аллаһ бөек","Аллаһтан башка илаһ юк","Барча мактау Аллаһка","Аллаһтан ярдәм сорыйм"],c:2,e:"«Әлхәмдүлилләһ» — «Барча мактау Аллаһка» дигән мәгънәдә."}
+];
+let index=0, score=0, locked=false;
+const $=id=>document.getElementById(id);
+function render(){
+ locked=false;
+ const q=questions[index];
+ $("counter").textContent=(index+1)+" / "+questions.length+" сорау";
+ $("points").textContent="Баллар: "+score;
+ $("fill").style.width=(index/questions.length*100)+"%";
+ $("question").textContent=q.q;
+ $("answers").innerHTML="";
+ $("feedback").className="feedback";
+ $("feedback").textContent="";
+ $("next").disabled=true;
+ $("next").textContent=index===questions.length-1?"Нәтиҗәне күрү":"Киләсе сорау";
+ q.a.forEach((label,i)=>{
+   const b=document.createElement("button");
+   b.className="answer"; b.textContent=label;
+   b.addEventListener("click",()=>choose(i));
+   $("answers").appendChild(b);
+ });
+}
+function choose(choice){
+ if(locked)return; locked=true;
+ const q=questions[index], buttons=[...$("answers").children];
+ buttons.forEach((b,i)=>{
+   b.disabled=true;
+   if(i===q.c)b.classList.add("correct");
+   else if(i===choice)b.classList.add("wrong");
+ });
+ if(choice===q.c)score++;
+ $("points").textContent="Баллар: "+score;
+ $("feedback").textContent=(choice===q.c?"Дөрес! ":"Бу җавап дөрес түгел. ")+q.e;
+ $("feedback").classList.add("show");
+ $("next").disabled=false;
+}
+$("next").addEventListener("click",()=>{
+ index++;
+ if(index<questions.length)render(); else finish();
+});
+function finish(){
+ $("quiz").hidden=true;$("result").hidden=false;
+ $("fill").style.width="100%";
+ $("finalScore").textContent=score+" / "+questions.length;
+ let msg=score>=9?"Афәрин! Ислам белеме буенча бик яхшы нәтиҗә!":score>=7?"Бик яхшы! Белемеңне тагын да ныгытырга мөмкин.":score>=5?"Яхшы тырышлык! Сорауларны кабатлап, белемеңне арттыр.":"Бу — өйрәнү өчен яхшы мөмкинлек. Коръән, хәдис һәм сираны өйрәнүне дәвам ит!";
+ $("message").textContent=msg;
+}
+$("restart").addEventListener("click",()=>{
+ index=0;score=0;$("result").hidden=true;$("quiz").hidden=false;render();
+});
+render();
+</script>
+</body>
+</html>
